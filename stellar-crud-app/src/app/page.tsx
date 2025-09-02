@@ -2,34 +2,20 @@
 
 import { useEffect } from 'react';
 import { Toaster } from 'sonner';
-import { WalletConnector, RecordList } from '@/components';
-import { initializeWallet } from '@/store';
+import { WalletConnector, RecordList, WalletInitializer, SessionValidator, SessionExpiredNotification } from '@/components';
 
 export default function Home() {
-  useEffect(() => {
-    // Inicializar wallet desde localStorage después de que el componente se monte
-    const init = async () => {
-      // Esperar a que la página esté completamente cargada
-      if (document.readyState === 'loading') {
-        await new Promise(resolve => {
-          document.addEventListener('DOMContentLoaded', resolve);
-        });
-      }
-      
-      // Esperar un poco más para asegurar que las extensiones estén cargadas
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      try {
-        await initializeWallet();
-      } catch (error) {
-        console.log('Error initializing wallet:', error);
-      }
-    };
-    init();
-  }, []);
-
   return (
     <main className="min-h-screen bg-gray-50">
+      {/* Inicializador de Wallet */}
+      <WalletInitializer />
+      
+      {/* Validador de Sesión */}
+      <SessionValidator />
+      
+      {/* Notificación de Sesión Expirada */}
+      <SessionExpiredNotification />
+      
       {/* Header */}
       <header className="bg-white shadow-sm border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">

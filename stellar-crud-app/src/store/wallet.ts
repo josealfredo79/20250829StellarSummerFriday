@@ -1,148 +1,128 @@
 import { create } from 'zustand';
-import { isConnected, requestAccess } from '@stellar/freighter-api';
-import { WalletState } from '@/types';
+import { persist } from 'zustand/middleware';
+import { isConnected, requestAccess, getAddress } from '@stellar/freighter-api';
 
-interface WalletStore extends WalletState {
+interface WalletState {
+  isConnected: boolean;
+  publicKey: string | null;
   isConnecting: boolean;
   error: string | null;
   connect: () => Promise<void>;
   disconnect: () => void;
-  checkConnection: () => Promise<void>;
+  validateConnection: () => Promise<boolean>;
+  clearError: () => void;
 }
 
-export const useWalletStore = create<WalletStore>((set, get) => ({
-  isConnected: false,
-  publicKey: null,
-  isConnecting: false,
-  error: null,
-
-  connect: async () => {
-    try {
-      set({ isConnecting: true, error: null });
-
-      // Verificar que estamos en el navegador
-      if (typeof window === 'undefined') {
-        throw new Error('Esta función solo está disponible en el navegador');
-      }
-
-      // Verificar si Freighter está disponible
-      const connectionCheck = await isConnected();
-      
-      if (connectionCheck.error) {
-        throw new Error('Freighter wallet no está instalado. Por favor instala la extensión Freighter y recarga la página.');
-      }
-
-      // Si no está conectado, solicitar acceso
-      if (!connectionCheck.isConnected) {
-        const accessResponse = await requestAccess();
-        
-        if (accessResponse.error) {
-          throw new Error('Usuario canceló la conexión o Freighter no está disponible.');
-        }
-
-        set({
-          isConnected: true,
-          publicKey: accessResponse.address,
-          isConnecting: false,
-        });
-
-        // Guardar en localStorage para persistencia
-        localStorage.setItem('wallet_connected', 'true');
-        localStorage.setItem('wallet_publicKey', accessResponse.address);
-      } else {
-        // Ya está conectado, solo necesitamos la clave pública
-        const accessResponse = await requestAccess();
-        
-        if (accessResponse.error) {
-          throw new Error('Error obteniendo la clave pública');
-        }
-
-        set({
-          isConnected: true,
-          publicKey: accessResponse.address,
-          isConnecting: false,
-        });
-
-        // Guardar en localStorage para persistencia
-        localStorage.setItem('wallet_connected', 'true');
-        localStorage.setItem('wallet_publicKey', accessResponse.address);
-      }
-
-    } catch (error) {
-      console.error('Error connecting wallet:', error);
-      set({ 
-        isConnecting: false, 
-        error: error instanceof Error ? error.message : 'Error conectando wallet' 
-      });
-      throw error;
-    }
-  },
-
-  disconnect: () => {
-    set({
+export const useWalletStore = create<WalletState>()(
+  persist(
+    (set, get) => ({
       isConnected: false,
       publicKey: null,
+      isConnecting: false,
       error: null,
-    });
 
-    // Limpiar localStorage
-    localStorage.removeItem('wallet_connected');
-    localStorage.removeItem('wallet_publicKey');
-  },
+      validateConnection: async () => {
+        try {
+          // Verificar si Freighter está instalado y conectado
+          const connectionStatus = await isConnected();
+          if (connectionStatus.error || !connectionStatus.isConnected) {
+            set({ isConnected: false, publicKey: null, error: null });
+            return false;
+          }
 
-  checkConnection: async () => {
-    try {
-      const connectionCheck = await isConnected();
-      
-      if (connectionCheck.isConnected) {
-        const accessResponse = await requestAccess();
-        
-        if (!accessResponse.error) {
-          set({
-            isConnected: true,
-            publicKey: accessResponse.address,
-          });
-          
-          // Actualizar localStorage
-          localStorage.setItem('wallet_connected', 'true');
-          localStorage.setItem('wallet_publicKey', accessResponse.address);
+          // Verificar si podemos obtener la dirección (esto valida la sesión activa)
+          const addressResult = await getAddress();
+          if (addressResult.error || !addressResult.address) {
+            set({ isConnected: false, publicKey: null, error: null });
+            return false;
+          }
+
+          // Todo está bien, actualizar estado si es necesario
+          const currentState = get();
+          if (!currentState.isConnected || currentState.publicKey !== addressResult.address) {
+            set({ 
+              isConnected: true, 
+              publicKey: addressResult.address, 
+              error: null 
+            });
+          }
+
+          return true;
+        } catch (error) {
+          console.error('Error validating connection:', error);
+          set({ isConnected: false, publicKey: null, error: null });
+          return false;
         }
-      } else {
-        // No está conectado, limpiar estado
-        get().disconnect();
-      }
-    } catch (error) {
-      console.warn('Error checking wallet connection:', error);
-      get().disconnect();
-    }
-  },
-}));
+      },
 
-// Hook para inicializar la conexión desde localStorage
-export const initializeWallet = async () => {
-  // Esperar a que la ventana esté completamente cargada
-  if (typeof window === 'undefined') return;
-  
-  const isConnectedStored = localStorage.getItem('wallet_connected') === 'true';
-  const publicKey = localStorage.getItem('wallet_publicKey');
+      connect: async () => {
+        set({ isConnecting: true, error: null });
+        
+        try {
+          // Primero verificar si Freighter está instalado
+          const connectionStatus = await isConnected();
+          if (connectionStatus.error) {
+            throw new Error('Freighter wallet no está instalado. Por favor instala la extensión desde https://freighter.app/');
+          }
 
-  if (isConnectedStored && publicKey) {
-    // Verificar que Freighter siga conectado
-    try {
-      const connectionCheck = await isConnected();
-      
-      if (connectionCheck.isConnected) {
-        useWalletStore.setState({
-          isConnected: true,
-          publicKey,
+          if (!connectionStatus.isConnected) {
+            throw new Error('Freighter wallet no está conectado');
+          }
+
+          // Intentar obtener acceso
+          const accessResult = await requestAccess();
+          if (accessResult.error) {
+            throw new Error(accessResult.error.message || 'Error al conectar con Freighter');
+          }
+
+          if (!accessResult.address) {
+            throw new Error('No se pudo obtener la dirección de la wallet');
+          }
+
+          // Validar la conexión una vez más para asegurar que todo está bien
+          const addressResult = await getAddress();
+          if (addressResult.error || !addressResult.address) {
+            throw new Error('Error al validar la conexión con Freighter');
+          }
+
+          set({ 
+            isConnected: true, 
+            publicKey: addressResult.address, 
+            isConnecting: false, 
+            error: null 
+          });
+
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : 'Error desconocido al conectar wallet';
+          set({ 
+            isConnected: false, 
+            publicKey: null, 
+            isConnecting: false, 
+            error: errorMessage 
+          });
+          throw error;
+        }
+      },
+
+      disconnect: () => {
+        set({ 
+          isConnected: false, 
+          publicKey: null, 
+          isConnecting: false, 
+          error: null 
         });
-      } else {
-        // Si no está conectada, limpiar el estado
-        useWalletStore.getState().disconnect();
-      }
-    } catch (error) {
-      console.warn('Error during wallet initialization:', error);
-      useWalletStore.getState().disconnect();
+      },
+
+      clearError: () => {
+        set({ error: null });
+      },
+    }),
+    {
+      name: 'wallet-storage',
+      partialize: (state) => ({ 
+        isConnected: state.isConnected, 
+        publicKey: state.publicKey 
+      }),
     }
-  }
-};
+  )
+);

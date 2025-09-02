@@ -1,2 +1,2 @@
-export { useWalletStore, initializeWallet } from './wallet';
+export { useWalletStore } from './wallet';
 export { useRecordsStore } from './records';

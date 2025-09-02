@@ -14,9 +14,26 @@ export const RecordList = () => {
   const [filter, setFilter] = useState<'all' | 'mine'>('all');
 
   useEffect(() => {
-    if (isConnected) {
-      fetchRecords();
-    }
+    const initializeAndFetch = async () => {
+      if (isConnected) {
+        try {
+          // Validar la conexión antes de cargar datos
+          const { validateConnection } = useWalletStore.getState();
+          const isValidConnection = await validateConnection();
+          
+          if (isValidConnection) {
+            fetchRecords();
+          } else {
+            // La validación falló, la wallet se desconectó automáticamente
+            console.log('Sesión de wallet expirada, reconexión requerida');
+          }
+        } catch (error) {
+          console.error('Error validating wallet connection:', error);
+        }
+      }
+    };
+
+    initializeAndFetch();
   }, [isConnected, fetchRecords]);
 
   const filteredRecords = records.filter((record) => {
