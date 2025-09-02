@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Edit, Trash2, User, Calendar, DollarSign } from 'lucide-react';
-import { Record } from '@/types';
-import { useDeleteRecord } from '@/hooks';
+import type { Record } from '../store/records-blockchain';
+import { useRecordsStore } from '../store/records-blockchain';
+import { useNotifications } from '@/hooks';
 import { DeleteConfirmationModal } from './DeleteConfirmationModal';
 
 interface RecordCardProps {
@@ -12,10 +13,11 @@ interface RecordCardProps {
 
 export const RecordCard = ({ record, onEdit, isOwner }: RecordCardProps) => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const { handleDelete } = useDeleteRecord();
+  const { deleteRecord } = useRecordsStore();
+  const { showSuccess, showError, showLoading, dismissToast } = useNotifications();
 
-  const formatDate = (timestamp: bigint) => {
-    return new Date(Number(timestamp)).toLocaleDateString('es-ES', {
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('es-ES', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -29,8 +31,17 @@ export const RecordCard = ({ record, onEdit, isOwner }: RecordCardProps) => {
   };
 
   const confirmDelete = async () => {
-    await handleDelete(record.id, record.name);
-    setShowDeleteModal(false);
+    const loadingToast = showLoading('Eliminando registro...');
+    
+    try {
+      await deleteRecord(record.id);
+      showSuccess('¡Registro eliminado exitosamente!');
+      setShowDeleteModal(false);
+    } catch (error) {
+      showError(error instanceof Error ? error.message : 'Error eliminando registro');
+    } finally {
+      dismissToast(loadingToast);
+    }
   };
 
   return (

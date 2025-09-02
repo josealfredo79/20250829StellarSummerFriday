@@ -1,9 +1,20 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { CreateRecordInput, UpdateRecordInput } from '@/types';
-import { useRecordsStore } from '@/store';
+import { useRecordsStore } from '../store/records-blockchain';
 import { useNotifications } from './useNotifications';
+
+// Tipo para crear registros (sin campos generados automáticamente)
+interface CreateRecordInput {
+  name: string;
+  description: string;
+  value: number;
+}
+
+// Tipo para actualizar registros
+interface UpdateRecordInput extends CreateRecordInput {
+  id: number;
+}
 
 // Schemas de validación
 const createRecordSchema = z.object({
@@ -23,7 +34,7 @@ const updateRecordSchema = createRecordSchema.extend({
 });
 
 export const useRecordForm = (mode: 'create' | 'update', initialData?: UpdateRecordInput) => {
-  const { createRecord, updateRecord } = useRecordsStore();
+  const { addRecord, updateRecord } = useRecordsStore();
   const { showSuccess, showError, showLoading, dismissToast } = useNotifications();
 
   const form = useForm<CreateRecordInput | UpdateRecordInput>({
@@ -40,11 +51,16 @@ export const useRecordForm = (mode: 'create' | 'update', initialData?: UpdateRec
 
     try {
       if (mode === 'create') {
-        await createRecord(data as CreateRecordInput);
+        await addRecord(data as CreateRecordInput);
         showSuccess('¡Registro creado exitosamente!');
         form.reset();
       } else {
-        await updateRecord(data as UpdateRecordInput);
+        const updateData = data as UpdateRecordInput;
+        await updateRecord(updateData.id, {
+          name: updateData.name,
+          description: updateData.description,
+          value: updateData.value
+        });
         showSuccess('¡Registro actualizado exitosamente!');
       }
     } catch (error) {

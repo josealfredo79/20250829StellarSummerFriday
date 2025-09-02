@@ -1,17 +1,46 @@
 import { useState, useEffect } from 'react';
-import { Plus, Search, RefreshCw, Database } from 'lucide-react';
-import { useRecordsStore, useWalletStore } from '@/store';
+import { Plus, Search, RefreshCw, Database, Zap, HardDrive } from 'lucide-react';
+import { useRecordsStore } from '../store/records-blockchain';
+import { useWalletStore } from '@/store';
 import { RecordCard } from './RecordCard';
 import { RecordForm } from './RecordForm';
-import { Record, UpdateRecordInput } from '@/types';
+import type { Record } from '../store/records-blockchain';
+
+// Tipo para actualización de registros
+type UpdateRecordInput = {
+  id: number;
+  name: string;
+  description: string;
+  value: number;
+};
 
 export const RecordList = () => {
-  const { records, loading, error, fetchRecords, clearError } = useRecordsStore();
+  const { 
+    records, 
+    isLoading, 
+    error, 
+    isBlockchainMode,
+    loadRecords, 
+    addRecord, 
+    updateRecord, 
+    deleteRecord,
+    clearError
+  } = useRecordsStore();
   const { publicKey, isConnected } = useWalletStore();
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingRecord, setEditingRecord] = useState<Record | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [filter, setFilter] = useState<'all' | 'mine'>('all');
+
+  useEffect(() => {
+    console.log('🎯 RecordList - Estado actual:', {
+      recordsCount: records.length,
+      records: records,
+      isLoading,
+      isConnected,
+      publicKey
+    });
+  }, [records, isLoading, isConnected, publicKey]);
 
   useEffect(() => {
     const initializeAndFetch = async () => {
@@ -22,7 +51,7 @@ export const RecordList = () => {
           const isValidConnection = await validateConnection();
           
           if (isValidConnection) {
-            fetchRecords();
+            loadRecords();
           } else {
             // La validación falló, la wallet se desconectó automáticamente
             console.log('Sesión de wallet expirada, reconexión requerida');
@@ -34,7 +63,7 @@ export const RecordList = () => {
     };
 
     initializeAndFetch();
-  }, [isConnected, fetchRecords]);
+  }, [isConnected, loadRecords]);
 
   const filteredRecords = records.filter((record) => {
     const matchesSearch = record.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -80,20 +109,34 @@ export const RecordList = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Registros</h2>
+          <div className="flex items-center gap-3 mb-1">
+            <h2 className="text-2xl font-bold text-gray-900">Registros</h2>
+            {isBlockchainMode ? (
+              <span className="flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 text-xs font-medium rounded-full">
+                <Zap className="w-3 h-3" />
+                Blockchain
+              </span>
+            ) : (
+              <span className="flex items-center gap-1 px-2 py-1 bg-yellow-100 text-yellow-800 text-xs font-medium rounded-full">
+                <HardDrive className="w-3 h-3" />
+                Local
+              </span>
+            )}
+          </div>
           <p className="text-gray-600">
             {filteredRecords.length} registro{filteredRecords.length !== 1 ? 's' : ''} encontrado{filteredRecords.length !== 1 ? 's' : ''}
+            {isBlockchainMode ? ' en la blockchain' : ' localmente'}
           </p>
         </div>
         
         <div className="flex gap-3">
           <button
-            onClick={fetchRecords}
-            disabled={loading}
+            onClick={loadRecords}
+            disabled={isLoading}
             className="flex items-center gap-2 px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            Actualizar
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+            {isBlockchainMode ? 'Sincronizar Blockchain' : 'Actualizar'}
           </button>
           
           <button
@@ -101,7 +144,7 @@ export const RecordList = () => {
             className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
           >
             <Plus className="w-4 h-4" />
-            Nuevo Registro
+            {isBlockchainMode ? '🚀 Nuevo en Blockchain' : '💾 Nuevo Local'}
           </button>
         </div>
       </div>
@@ -161,7 +204,7 @@ export const RecordList = () => {
       )}
 
       {/* Loading State */}
-      {loading && (
+      {isLoading && (
         <div className="flex justify-center items-center py-12">
           <div className="flex items-center gap-3">
             <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
@@ -171,7 +214,7 @@ export const RecordList = () => {
       )}
 
       {/* Records Grid */}
-      {!loading && filteredRecords.length === 0 ? (
+      {!isLoading && filteredRecords.length === 0 ? (
         <div className="text-center py-12">
           <Database className="w-16 h-16 text-gray-400 mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-gray-900 mb-2">

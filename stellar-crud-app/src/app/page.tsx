@@ -3,36 +3,49 @@
 import { useEffect } from 'react';
 import { Toaster } from 'sonner';
 import { WalletConnector, RecordList, WalletInitializer, SessionValidator, SessionExpiredNotification } from '@/components';
+import BlockchainModeToggle from '@/components/BlockchainModeToggle';
+import { NoSSR, HydrationSuppressionWrapper } from '@/components/NoSSR';
+import { useSuppressionHydration } from '@/hooks/useSuppressionHydration';
 
 export default function Home() {
+  const isMounted = useSuppressionHydration();
+
   return (
-    <main className="min-h-screen bg-gray-50">
-      {/* Inicializador de Wallet */}
-      <WalletInitializer />
-      
-      {/* Validador de Sesión */}
-      <SessionValidator />
-      
-      {/* Notificación de Sesión Expirada */}
-      <SessionExpiredNotification />
-      
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">
-                Stellar CRUD
+    <NoSSR fallback={
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Cargando aplicación...</p>
+        </div>
+      </div>
+    }>
+      <HydrationSuppressionWrapper className="min-h-screen bg-gray-50">
+        {/* Inicializador de Wallet */}
+        <WalletInitializer />
+        
+        {/* Validador de Sesión */}
+        <SessionValidator />
+        
+        {/* Notificación de Sesión Expirada */}
+        <SessionExpiredNotification />
+        
+        {/* Header */}
+        <header className="bg-white shadow-sm border-b">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">
+                Stellar CRUD Blockchain
               </h1>
               <p className="text-gray-600 text-sm">
-                Gestiona registros en la blockchain de Stellar
+                🚀 Gestiona registros en la blockchain Stellar Soroban - Real Blockchain Integration
               </p>
             </div>
             
             <div className="flex items-center gap-4">
               <div className="hidden sm:flex items-center gap-2 text-sm text-gray-500">
                 <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                Testnet
+                Soroban Testnet
               </div>
             </div>
           </div>
@@ -44,6 +57,9 @@ export default function Home() {
         <div className="space-y-8">
           {/* Wallet Connection */}
           <WalletConnector />
+          
+          {/* Blockchain Mode Toggle */}
+          <BlockchainModeToggle />
           
           {/* Records Management */}
           <RecordList />
@@ -75,6 +91,7 @@ export default function Home() {
           },
         }}
       />
-    </main>
+      </HydrationSuppressionWrapper>
+    </NoSSR>
   );
 }
