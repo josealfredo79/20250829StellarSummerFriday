@@ -51,7 +51,7 @@ export const RecordForm = ({ mode, initialData, onClose, onSuccess }: RecordForm
               {...register('name')}
               type="text"
               id="name"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-black"
               placeholder="Ingresa el nombre del registro"
             />
             {errors.name && (
@@ -68,7 +68,7 @@ export const RecordForm = ({ mode, initialData, onClose, onSuccess }: RecordForm
               {...register('description')}
               id="description"
               rows={3}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none text-black"
               placeholder="Describe tu registro..."
             />
             {errors.description && (
@@ -87,7 +87,7 @@ export const RecordForm = ({ mode, initialData, onClose, onSuccess }: RecordForm
               id="value"
               min="0"
               step="1"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-black"
               placeholder="0"
             />
             {errors.value && (
