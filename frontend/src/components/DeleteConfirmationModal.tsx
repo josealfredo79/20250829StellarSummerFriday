@@ -32,7 +32,7 @@ export const DeleteConfirmationModal = ({ recordName, onConfirm, onCancel }: Del
         <div className="p-6">
           <p className="text-gray-600 mb-4">
             ¿Estás seguro de que quieres eliminar el registro{' '}
-            <span className="font-semibold text-gray-900">"{recordName}"</span>?
+            <span className="font-semibold text-gray-900">&quot;{recordName}&quot;</span>?
           </p>
           
           <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">

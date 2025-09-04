@@ -1,14 +1,14 @@
 'use client';
 
-import { useEffect } from 'react';
 import { Toaster } from 'sonner';
 import { WalletConnector, RecordList, WalletInitializer, SessionValidator, SessionExpiredNotification } from '@/components';
 import BlockchainModeToggle from '@/components/BlockchainModeToggle';
 import { NoSSR, HydrationSuppressionWrapper } from '@/components/NoSSR';
 import { useSuppressionHydration } from '@/hooks/useSuppressionHydration';
+import Link from 'next/link';
 
 export default function Home() {
-  const isMounted = useSuppressionHydration();
+    // const [isMounted, setIsMounted] = useState(false);
 
   return (
     <NoSSR fallback={
@@ -34,12 +34,8 @@ export default function Home() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">
-                Stellar CRUD Blockchain
-              </h1>
-              <p className="text-gray-600 text-sm">
-                🚀 Gestiona registros en la blockchain Stellar Soroban - Real Blockchain Integration
-              </p>
+                <h1 className="text-2xl font-bold text-gray-900">Stellar CRUD Blockchain</h1>
+                <p className="text-gray-600 text-sm">🚀 Gestiona registros en la blockchain Stellar Soroban - Real Blockchain Integration</p>
             </div>
             
             <div className="flex items-center gap-4">
@@ -52,7 +48,7 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Main Content */}
+    {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="space-y-8">
           {/* Wallet Connection */}
@@ -61,8 +57,15 @@ export default function Home() {
           {/* Blockchain Mode Toggle */}
           <BlockchainModeToggle />
           
-          {/* Records Management */}
+          {/* Records Management (CRUD) */}
           <RecordList />
+
+          {/* Enlace a la dApp Artisan Marketplace */}
+          <div className="mt-8">
+            <Link href="/artisan" className="text-blue-600 hover:underline">
+              Ir al Artisan Marketplace →
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -70,12 +73,7 @@ export default function Home() {
       <footer className="bg-white border-t mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center text-gray-500 text-sm">
-            <p>
-              Aplicación CRUD en Stellar Soroban • Contrato:{' '}
-              <code className="text-xs bg-gray-100 px-2 py-1 rounded">
-                CDGZVMBSHNJ4JYESI32MUANDBNW5NM2ASUY6FOONND3WHJYPNYMV6BNJ
-              </code>
-            </p>
+            <p>Aplicación CRUD en Stellar Soroban • Ajusta el contrato en la página del Marketplace (/artisan)</p>
           </div>
         </div>
       </footer>

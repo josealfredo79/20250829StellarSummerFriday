@@ -21,9 +21,9 @@ export const RecordList = () => {
     error, 
     isBlockchainMode,
     loadRecords, 
-    addRecord, 
-    updateRecord, 
-    deleteRecord,
+    // addRecord, 
+    // updateRecord, 
+    // deleteRecord,
     clearError
   } = useRecordsStore();
   const { publicKey, isConnected } = useWalletStore();

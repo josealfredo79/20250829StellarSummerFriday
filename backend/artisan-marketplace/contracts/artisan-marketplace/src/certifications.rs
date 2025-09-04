@@ -1,0 +1,1 @@
+// Placeholder minimal para certificaciones

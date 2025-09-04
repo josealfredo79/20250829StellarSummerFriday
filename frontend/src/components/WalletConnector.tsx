@@ -17,7 +17,7 @@ export default function WalletConnector() {
       try {
         const connectionCheck = await isConnected();
         setFreighterDetected(!connectionCheck.error);
-      } catch (error) {
+      } catch {
         setFreighterDetected(false);
       }
     };

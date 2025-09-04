@@ -1,22 +1,24 @@
-# Stellar CRUD Application
+# Frontend - Next.js Artisan Marketplace
 
-Una aplicación web completa que implementa operaciones CRUD (Create, Read, Update, Delete) utilizando un contrato inteligente Soroban en la blockchain de Stellar, con una interfaz moderna en Next.js.
+Aplicación web moderna construida con Next.js para interactuar con el Stellar Artisan Marketplace.
 
 ## 🚀 Características
 
-### Smart Contract (Soroban)
-- ✅ Operaciones CRUD completas
-- ✅ Autorización basada en propietario
-- ✅ Tests unitarios
-- ✅ Desplegado en Testnet
+### Tecnologías
+- ✅ **Next.js 15** con App Router
+- ✅ **TypeScript** para type safety
+- ✅ **Tailwind CSS** para styling moderno
+- ✅ **Freighter Wallet** integration
+- ✅ **Stellar SDK** para blockchain interaction
+- ✅ **Diseño responsive** mobile-first
 
-### Frontend (Next.js)
-- ✅ Interfaz moderna con Tailwind CSS
-- ✅ Integración con Freighter Wallet
-- ✅ Gestión de estado con Zustand
-- ✅ Validación de formularios con Zod
-- ✅ Notificaciones toast
-- ✅ Diseño responsive
+### Funcionalidades
+- ✅ Conexión con Freighter Wallet
+- ✅ Registro de productores artesanos
+- ✅ Gestión de productos y categorías
+- ✅ Interfaz responsive y moderna
+- ✅ Manejo de estados y notificaciones
+- ✅ Integración completa con Stellar Testnet
 
 ## 📋 Información del Contrato
 
@@ -101,20 +103,21 @@ stellar-crud-app/
 
 ## 🧪 Smart Contract
 
-### Compilar el Contrato
+### Compilar el Contrato Backend
 ```bash
-cd contratosEjemplo/crud-records/contracts/crud-records
-make build
+cd backend/artisan-marketplace
+cargo build --release --target wasm32-unknown-unknown
 ```
 
 ### Ejecutar Tests
 ```bash
-make test
+cd backend
+cargo test
 ```
 
 ### Desplegar a Testnet
 ```bash
-stellar contract deploy --wasm target/wasm32v1-none/release/crud_records.wasm --source [tu-identidad] --network testnet
+stellar contract deploy --wasm backend/artisan-marketplace/target/wasm32-unknown-unknown/release/artisan_marketplace.optimized.wasm --source-account [identity] --network testnet
 ```
 
 ## 🔗 Métodos del Contrato

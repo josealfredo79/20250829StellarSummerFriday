@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React from 'react';
 import { X, Save, Plus } from 'lucide-react';
 import { useRecordForm } from '@/hooks';
 import { UpdateRecordInput } from '@/types';
@@ -14,13 +14,17 @@ export const RecordForm = ({ mode, initialData, onClose, onSuccess }: RecordForm
   const { form, onSubmit, isSubmitting } = useRecordForm(mode, initialData);
   const { register, formState: { errors } } = form;
 
-  const handleSubmit = async (data: any) => {
-    await onSubmit(data);
-    if (onSuccess) {
-      onSuccess();
-    }
-    if (mode === 'create') {
-      onClose();
+  const handleFormSubmit = async (data: UpdateRecordInput | { name: string; description: string; value: number }) => {
+    try {
+      await onSubmit(data as any);
+      if (onSuccess) {
+        onSuccess();
+      }
+      if (mode === 'create') {
+        onClose();
+      }
+    } catch (error) {
+      console.error('Error submitting form:', error);
     }
   };
 
@@ -41,7 +45,7 @@ export const RecordForm = ({ mode, initialData, onClose, onSuccess }: RecordForm
         </div>
 
         {/* Form */}
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="p-6 space-y-4">
+        <form onSubmit={form.handleSubmit(handleFormSubmit)} className="p-6 space-y-4">
           {/* Name Field */}
           <div>
             <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
