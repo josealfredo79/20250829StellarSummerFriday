@@ -7,12 +7,17 @@ import {
   UserIcon, 
   DocumentTextIcon,
   CheckCircleIcon,
-  ArrowRightIcon
+  ArrowRightIcon,
+  PhotoIcon,
+  XMarkIcon,
+  CloudArrowUpIcon
 } from '@heroicons/react/24/outline';
 import { WalletButton } from '@/components';
 
 export default function ProductRegisterPage() {
   const [currentStep, setCurrentStep] = useState(1);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     artesanName: '',
     community: '',
@@ -22,16 +27,42 @@ export default function ProductRegisterPage() {
     description: '',
     price: '',
     materials: '',
-    technique: ''
+    technique: '',
+    images: [] as File[]
   });
 
-  const totalSteps = 4;
+  const totalSteps = 5;
 
-  const updateFormData = (field: string, value: string) => {
+  const updateFormData = (field: string, value: string | File[]) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files) {
+      const fileArray = Array.from(files);
+      const currentImages = formData.images;
+      const newImages = [...currentImages, ...fileArray].slice(0, 5); // Máximo 5 imágenes
+      updateFormData('images', newImages);
+    }
+  };
+
+  const removeImage = (index: number) => {
+    const newImages = formData.images.filter((_, i) => i !== index);
+    updateFormData('images', newImages);
+  };
+
+  const getImagePreview = (file: File) => {
+    return URL.createObjectURL(file);
+  };
+
   const nextStep = () => {
+    // Validación especial para el paso 4 (fotos)
+    if (currentStep === 4 && formData.images.length === 0) {
+      alert('Por favor sube al menos una foto de tu artesanía antes de continuar');
+      return;
+    }
+    
     if (currentStep < totalSteps) {
       setCurrentStep(currentStep + 1);
     }
@@ -43,8 +74,29 @@ export default function ProductRegisterPage() {
     }
   };
 
-  const handleSubmit = () => {
-    alert('Producto registrado exitosamente en la blockchain!');
+  const handleSubmit = async () => {
+    if (isSubmitting) return; // Prevenir múltiples clicks
+    
+    setIsSubmitting(true);
+    
+    try {
+      // Simular proceso de registro en blockchain
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      
+      setShowSuccessModal(true);
+      
+    } catch (error) {
+      console.error('Error registering product:', error);
+      alert('Error al registrar el producto. Intenta de nuevo.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSuccessClose = () => {
+    setShowSuccessModal(false);
+    // Redirigir a la página de productos después de cerrar
+    window.location.href = '/products';
   };
 
   return (
@@ -81,7 +133,7 @@ export default function ProductRegisterPage() {
               Paso {currentStep} de {totalSteps}
             </h2>
             <div className="flex space-x-2">
-              {[1, 2, 3, 4].map((step) => (
+              {[1, 2, 3, 4, 5].map((step) => (
                 <div
                   key={step}
                   className={`w-3 h-3 rounded-full ${
@@ -302,6 +354,112 @@ export default function ProductRegisterPage() {
           {currentStep === 4 && (
             <div className="p-8">
               <div className="text-center mb-8">
+                <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <PhotoIcon className="w-8 h-8 text-yellow-600" />
+                </div>
+                <h3 className="text-2xl font-bold text-gray-900 mb-2">
+                  Fotos de tu artesania
+                </h3>
+                <p className="text-gray-600">
+                  Sube fotos hermosas de tu producto para atraer compradores
+                </p>
+              </div>
+
+              <div className="space-y-6 max-w-2xl mx-auto">
+                {/* Galería de fotos subidas */}
+                {formData.images.length > 0 && (
+                  <div>
+                    <h4 className="text-lg font-semibold text-gray-900 mb-4">
+                      Fotos subidas ({formData.images.length}/5)
+                    </h4>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
+                      {formData.images.map((file, index) => (
+                        <div key={index} className="relative group">
+                          <img
+                            src={getImagePreview(file)}
+                            alt={`Foto ${index + 1}`}
+                            className="w-full h-32 object-cover rounded-lg border-2 border-gray-200"
+                          />
+                          <button
+                            onClick={() => removeImage(index)}
+                            className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <XMarkIcon className="w-4 h-4" />
+                          </button>
+                          <div className="absolute bottom-2 left-2 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded">
+                            {index === 0 ? 'Principal' : `Foto ${index + 1}`}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Área de subida de fotos */}
+                <div className="border-2 border-dashed border-gray-300 rounded-2xl p-8 text-center hover:border-blue-400 transition-colors bg-gray-50 hover:bg-blue-50">
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    className="hidden"
+                    id="photo-upload"
+                    disabled={formData.images.length >= 5}
+                  />
+                  <label
+                    htmlFor="photo-upload"
+                    className={`cursor-pointer flex flex-col items-center ${formData.images.length >= 5 ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  >
+                    <CloudArrowUpIcon className="w-16 h-16 text-blue-400 mb-4" />
+                    <h4 className="text-xl font-semibold text-gray-900 mb-2">
+                      {formData.images.length === 0 ? 'Sube tus primeras fotos' : 'Agregar más fotos'}
+                    </h4>
+                    <p className="text-gray-600 mb-4">
+                      {formData.images.length >= 5 
+                        ? 'Máximo 5 fotos alcanzado' 
+                        : 'Arrastra y suelta o haz click para subir'
+                      }
+                    </p>
+                    <div className="bg-white px-6 py-3 rounded-lg border border-gray-300 font-semibold text-blue-600">
+                      {formData.images.length >= 5 ? 'Límite alcanzado' : 'Seleccionar fotos'}
+                    </div>
+                  </label>
+                </div>
+
+                {/* Consejos para mejores fotos */}
+                <div className="bg-blue-50 rounded-xl p-6">
+                  <h4 className="font-semibold text-blue-900 mb-4 flex items-center">
+                    <span className="text-2xl mr-2">📸</span>
+                    Consejos para fotos que vendan
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-blue-800">
+                    <div className="space-y-2">
+                      <p>• Usa luz natural del día</p>
+                      <p>• Muestra detalles únicos</p>
+                      <p>• Incluye diferentes ángulos</p>
+                    </div>
+                    <div className="space-y-2">
+                      <p>• Fondo limpio y simple</p>
+                      <p>• Enfoque claro y nítido</p>
+                      <p>• La primera foto es la más importante</p>
+                    </div>
+                  </div>
+                </div>
+
+                {formData.images.length === 0 && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 text-center">
+                    <p className="text-amber-800 font-medium">
+                      ⚠️ Es importante subir al menos una foto para continuar
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {currentStep === 5 && (
+            <div className="p-8">
+              <div className="text-center mb-8">
                 <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
                   <CheckCircleIcon className="w-8 h-8 text-green-600" />
                 </div>
@@ -325,8 +483,30 @@ export default function ProductRegisterPage() {
                     <div><strong>Producto:</strong> {formData.productName}</div>
                     <div><strong>Precio:</strong> {formData.price} XLM</div>
                     <div><strong>Materiales:</strong> {formData.materials}</div>
-                    <div><strong>Tecnica:</strong> {formData.technique}</div>
+                    <div><strong>Técnica:</strong> {formData.technique}</div>
+                    <div><strong>Fotos subidas:</strong> {formData.images.length} imagen{formData.images.length !== 1 ? 'es' : ''}</div>
                   </div>
+                  
+                  {formData.images.length > 0 && (
+                    <div className="mt-4">
+                      <h5 className="font-medium text-gray-800 mb-2">Vista previa de fotos:</h5>
+                      <div className="flex space-x-2 overflow-x-auto">
+                        {formData.images.slice(0, 3).map((file, index) => (
+                          <img
+                            key={index}
+                            src={getImagePreview(file)}
+                            alt={`Preview ${index + 1}`}
+                            className="w-16 h-16 object-cover rounded-lg border"
+                          />
+                        ))}
+                        {formData.images.length > 3 && (
+                          <div className="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center text-xs text-gray-600">
+                            +{formData.images.length - 3}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="bg-blue-50 rounded-lg p-6">
@@ -361,7 +541,12 @@ export default function ProductRegisterPage() {
               {currentStep < totalSteps ? (
                 <button
                   onClick={nextStep}
-                  className="flex items-center px-6 py-3 bg-gradient-to-r from-blue-600 to-green-600 text-white rounded-lg font-semibold hover:from-blue-700 hover:to-green-700 transition-all transform hover:scale-105"
+                  disabled={currentStep === 4 && formData.images.length === 0}
+                  className={`flex items-center px-6 py-3 rounded-lg font-semibold transition-all transform hover:scale-105 ${
+                    currentStep === 4 && formData.images.length === 0
+                      ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                      : 'bg-gradient-to-r from-blue-600 to-green-600 text-white hover:from-blue-700 hover:to-green-700'
+                  }`}
                 >
                   Siguiente
                   <ArrowRightIcon className="w-5 h-5 ml-2" />
@@ -369,10 +554,24 @@ export default function ProductRegisterPage() {
               ) : (
                 <button
                   onClick={handleSubmit}
-                  className="flex items-center px-8 py-3 bg-gradient-to-r from-green-600 to-blue-600 text-white rounded-lg font-semibold hover:from-green-700 hover:to-blue-700 transition-all transform hover:scale-105"
+                  disabled={isSubmitting}
+                  className={`flex items-center px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105 ${
+                    isSubmitting
+                      ? 'bg-gray-400 text-gray-200 cursor-not-allowed'
+                      : 'bg-gradient-to-r from-green-600 to-blue-600 text-white hover:from-green-700 hover:to-blue-700'
+                  }`}
                 >
-                  <CheckCircleIcon className="w-5 h-5 mr-2" />
-                  Registrar Producto
+                  {isSubmitting ? (
+                    <>
+                      <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
+                      Registrando...
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircleIcon className="w-5 h-5 mr-2" />
+                      Registrar Producto
+                    </>
+                  )}
                 </button>
               )}
             </div>
@@ -391,19 +590,58 @@ export default function ProductRegisterPage() {
           </button>
         </div>
       </div>
+
+      {/* Modal de éxito */}
+      {showSuccessModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-8 text-center shadow-2xl transform transition-all">
+            <div className="mb-6">
+              <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <CheckCircleIcon className="w-12 h-12 text-green-600" />
+              </div>
+              <div className="space-y-2 mb-4">
+                <div className="text-4xl">🎉</div>
+                <h2 className="text-2xl font-bold text-gray-900">
+                  ¡Producto Registrado!
+                </h2>
+              </div>
+              <p className="text-gray-600 mb-6">
+                Tu artesanía ha sido registrada exitosamente en la blockchain. 
+                Ahora está protegida y certificada para siempre.
+              </p>
+            </div>
+            
+            <div className="bg-green-50 rounded-xl p-4 mb-6">
+              <h3 className="font-semibold text-green-900 mb-3">¡Felicidades! Ahora tienes:</h3>
+              <div className="space-y-2 text-sm text-green-800">
+                <div className="flex items-center">
+                  <CheckCircleIcon className="w-4 h-4 mr-2 text-green-600" />
+                  Certificado blockchain único
+                </div>
+                <div className="flex items-center">
+                  <CheckCircleIcon className="w-4 h-4 mr-2 text-green-600" />
+                  Protección contra copias
+                </div>
+                <div className="flex items-center">
+                  <CheckCircleIcon className="w-4 h-4 mr-2 text-green-600" />
+                  Acceso al marketplace global
+                </div>
+              </div>
+            </div>
+            
+            <button
+              onClick={handleSuccessClose}
+              className="w-full bg-gradient-to-r from-green-600 to-blue-600 text-white py-4 rounded-xl font-semibold text-lg hover:from-green-700 hover:to-blue-700 transition-all transform hover:scale-105"
+            >
+              Ver mis productos
+            </button>
+            
+            <p className="text-xs text-gray-500 mt-4">
+              ✨ Tu arte tradicional ahora vive en la blockchain para siempre
+            </p>
+          </div>
+        </div>
+      )}
     </div>
-  );
-} 
-          position="top-right"
-          toastOptions={{
-            duration: 4000,
-            style: {
-              background: 'white',
-              border: '1px solid #e5e7eb',
-            },
-          }}
-        />
-      </HydrationSuppressionWrapper>
-    </NoSSR>
   );
 }
