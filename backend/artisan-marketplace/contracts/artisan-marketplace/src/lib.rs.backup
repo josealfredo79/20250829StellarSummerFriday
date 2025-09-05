@@ -1,0 +1,373 @@
+#![no_std]
+
+use soroban_sdk::{contract, contractimpl, log, Env, Address, String, Vec};
+
+mod types;
+mod storage;
+mod products;
+mod orders;
+mod producers;
+mod certifications;
+
+#[cfg(test)]
+mod test;
+
+use types::{Product, Producer, ProductCategory, ProductStatus, Order, CertificationType, RoyaltyInfo};
+use storage::DataKey;
+use producers as producers_api;
+use products as products_api;
+use orders as orders_api;
+use certifications as cert_api;
+
+#[contract]
+pub struct ArtisanMarketplace;
+
+#[contractimpl]
+impl ArtisanMarketplace {
+    pub fn initialize(env: Env, admin: Address) {
+        if env.storage().instance().has(&DataKey::Admin) {
+            panic!("Already initialized");
+        }
+        env.storage().instance().set(&DataKey::Admin, &admin);
+        env.storage().instance().set(&DataKey::ProductCounter, &0u32);
+        env.storage().instance().set(&DataKey::OrderCounter, &0u32);
+        
+        // Configuración inicial de regalías (5% por defecto)
+        env.storage().instance().set(&DataKey::MarketplaceFeePercentage, &250u32); // 2.5%
+        env.storage().instance().set(&DataKey::MinRoyaltyPercentage, &250u32); // 2.5%
+        env.storage().instance().set(&DataKey::MaxRoyaltyPercentage, &1000u32); // 10%
+        
+        log!(&env, "Artisan Marketplace initialized with admin: {}", admin);
+    }
+
+    pub fn register_producer(
+        env: Env,
+        producer: Address,
+        name: String,
+        bio: String,
+        location: String,
+        contact_email: String,
+        contact_phone: String,
+    ) {
+        producer.require_auth();
+        if env.storage().persistent().has(&DataKey::Producer(producer.clone())) {
+            panic!("Producer already registered");
+        }
+
+        let producer_data = Producer {
+            id: producer.clone(),
+            name: name.clone(),
+            bio,
+            location,
+            contact_email,
+            contact_phone,
+            specialties: Vec::new(&env),
+            experience_years: 0,
+            certifications: Vec::new(&env),
+            rating: 0,
+            total_products: 0,
+            total_sales: 0,
+            joined_at: env.ledger().timestamp(),
+            verified: false,
+        };
+
+        env.storage().persistent().set(&DataKey::Producer(producer.clone()), &producer_data);
+        env.storage().persistent().set(&DataKey::ProducerProducts(producer.clone()), &Vec::<u32>::new(&env));
+        log!(&env, "Producer registered: {}", name);
+    }
+
+    pub fn create_product(
+        env: Env,
+        producer: Address,
+        name: String,
+        description: String,
+        price: u64,
+        quantity: u32,
+        category: ProductCategory,
+        unit_type: String,
+    ) -> u32 {
+        producer.require_auth();
+        if !env.storage().persistent().has(&DataKey::Producer(producer.clone())) {
+            panic!("Producer not found");
+        }
+
+        let mut product_counter: u32 = env.storage().instance()
+            .get(&DataKey::ProductCounter)
+            .unwrap_or(0);
+        product_counter += 1;
+
+        let producer_data: Producer = env.storage().persistent()
+            .get(&DataKey::Producer(producer.clone()))
+            .unwrap();
+
+        let product = Product {
+            id: product_counter,
+            name: name.clone(),
+            description,
+            category: category.clone(),
+            subcategory: String::from_str(&env, ""),
+            tags: Vec::new(&env),
+            producer_id: producer.clone(),
+            producer_name: producer_data.name,
+            producer_location: producer_data.location,
+            producer_contact: producer_data.contact_email,
+            price,
+            currency: String::from_str(&env, "XLM"),
+            quantity_available: quantity,
+            unit_type,
+            certifications: Vec::new(&env),
+            is_organic: false,
+            is_handmade: false,
+            is_fair_trade: false,
+            materials: Vec::new(&env),
+            production_time: String::from_str(&env, ""),
+            care_instructions: String::from_str(&env, ""),
+            shipping_info: String::from_str(&env, ""),
+            images: Vec::new(&env),
+            videos: Vec::new(&env),
+            status: ProductStatus::Active,
+            created_at: env.ledger().timestamp(),
+            updated_at: env.ledger().timestamp(),
+            total_sales: 0,
+            rating: 0,
+            reviews_count: 0,
+                        // Campos del sistema de regalías
+            royalty_info: None,
+            current_owner: producer.clone(),
+            is_resale: false,
+        };
+
+        env.storage().persistent().set(&DataKey::Product(product_counter), &product);
+        env.storage().instance().set(&DataKey::ProductCounter, &product_counter);
+
+        let mut producer_products: Vec<u32> = env.storage().persistent()
+            .get(&DataKey::ProducerProducts(producer.clone()))
+            .unwrap_or(Vec::new(&env));
+        producer_products.push_back(product_counter);
+        env.storage().persistent().set(&DataKey::ProducerProducts(producer.clone()), &producer_products);
+
+        log!(&env, "Product created: {} by {}", name, producer_data.name);
+        product_counter
+    }
+            producer_location: producer_data.location,
+            producer_contact: producer_data.contact_email,
+            price,
+            currency: String::from_str(&env, "XLM"),
+            quantity_available: quantity,
+            unit_type,
+            certifications: Vec::new(&env),
+            is_organic: false,
+            is_handmade: false,
+            is_fair_trade: false,
+            materials: Vec::new(&env),
+            production_time: String::from_str(&env, ""),
+            care_instructions: String::from_str(&env, ""),
+            shipping_info: String::from_str(&env, ""),
+            images: Vec::new(&env),
+            videos: Vec::new(&env),
+            status: ProductStatus::Active,
+            created_at: env.ledger().timestamp(),
+            updated_at: env.ledger().timestamp(),
+            total_sales: 0,
+            rating: 0,
+            reviews_count: 0,
+            // Campos del sistema de regalías
+            royalty_info: None,
+            current_owner: producer.clone(),
+            is_resale: false,
+        };
+
+        env.storage().persistent().set(&DataKey::Product(product_counter), &product);
+        env.storage().instance().set(&DataKey::ProductCounter, &product_counter);
+
+        let mut producer_products: Vec<u32> = env.storage().persistent()
+            .get(&DataKey::ProducerProducts(producer.clone()))
+            .unwrap_or(Vec::new(&env));
+        producer_products.push_back(product_counter);
+        env.storage().persistent().set(&DataKey::ProducerProducts(producer.clone()), &producer_products);
+
+        log!(&env, "Product created: {} by {}", name, producer_data.name);
+        product_counter
+    }
+
+    pub fn get_product(env: Env, product_id: u32) -> Product {
+        env.storage()
+            .persistent()
+            .get(&DataKey::Product(product_id))
+            .expect("Product not found")
+    }
+
+    pub fn get_producer(env: Env, producer: Address) -> Producer {
+        env.storage()
+            .persistent()
+            .get(&DataKey::Producer(producer))
+            .expect("Producer not found")
+    }
+
+    pub fn get_producer_products(env: Env, producer: Address) -> Vec<u32> {
+        env.storage().persistent()
+            .get(&DataKey::ProducerProducts(producer))
+            .unwrap_or(Vec::new(&env))
+    }
+
+    pub fn update_product_status(env: Env, producer: Address, product_id: u32, new_status: ProductStatus) {
+        if let Err(_e) = products_api::update_product_status(&env, &producer, product_id, new_status) {
+            panic!("update_product_status failed");
+        }
+    }
+
+    pub fn verify_producer(env: Env, admin: Address, producer_id: Address) {
+        if let Err(_e) = producers_api::verify_producer(&env, &admin, &producer_id) {
+            panic!("verify_producer failed");
+        }
+    }
+
+    pub fn get_product_counter(env: Env) -> u32 {
+        env.storage().instance().get(&DataKey::ProductCounter).unwrap_or(0)
+    }
+
+    // ============ SISTEMA DE ÓRDENES Y REGALÍAS ============
+    /// Crear una nueva orden de compra
+    pub fn create_order(env: Env, buyer: Address, product_id: u32, quantity: u32) -> u32 {
+        orders_api::create_order(&env, buyer, product_id, quantity)
+    }
+    
+    /// Confirmar orden y procesar transferencia con regalías
+    pub fn confirm_order(env: Env, order_id: u32, seller: Address) {
+        orders_api::confirm_order_and_transfer(&env, order_id, seller)
+    }
+    
+    /// Obtener información de una orden
+    pub fn get_order(env: Env, order_id: u32) -> Order {
+        orders_api::get_order(&env, order_id)
+    }
+    
+    /// Obtener órdenes de un comprador
+    pub fn get_buyer_orders(env: Env, buyer: Address) -> Vec<u32> {
+        orders_api::get_buyer_orders(&env, buyer)
+    }
+    
+    /// Obtener órdenes de un vendedor
+    pub fn get_seller_orders(env: Env, seller: Address) -> Vec<u32> {
+        orders_api::get_seller_orders(&env, seller)
+    }
+    
+    /// Configurar regalías para un producto (solo el productor original)
+    pub fn set_product_royalty(
+        env: Env, 
+        producer: Address, 
+        product_id: u32, 
+        royalty_percentage: u32
+    ) {
+        producer.require_auth();
+        
+        // Verificar límites de regalías
+        let min_royalty: u32 = env.storage().instance().get(&DataKey::MinRoyaltyPercentage).unwrap_or(250);
+        let max_royalty: u32 = env.storage().instance().get(&DataKey::MaxRoyaltyPercentage).unwrap_or(1000);
+        
+        if royalty_percentage < min_royalty || royalty_percentage > max_royalty {
+            panic!("Royalty percentage out of allowed range");
+        }
+        
+        let mut product: Product = env.storage()
+            .persistent()
+            .get(&DataKey::Product(product_id))
+            .expect("Product not found");
+        
+        // Solo el productor original puede configurar regalías
+        if product.producer_id != producer {
+            panic!("Only original producer can set royalties");
+        }
+        
+        let royalty_info = RoyaltyInfo {
+            original_producer: producer,
+            royalty_percentage,
+            total_resales: 0,
+            total_royalties_paid: 0,
+        };
+        
+        product.royalty_info = Some(royalty_info);
+        product.current_owner = product.producer_id.clone();
+        product.is_resale = false;
+        
+        env.storage().persistent().set(&DataKey::Product(product_id), &product);
+        
+        log!(&env, "Royalty set for product {} at {}bp", product_id, royalty_percentage);
+    }
+    
+    // ============ SISTEMA DE CERTIFICACIONES ============
+    
+    /// Agregar certificación a un productor
+    pub fn add_producer_certification(
+        env: Env,
+        producer: Address,
+        cert_type: CertificationType,
+        issuer: Address,
+        metadata: String,
+        expires_at: Option<u64>
+    ) {
+        cert_api::add_certification_to_producer(&env, producer, cert_type, issuer, metadata, expires_at)
+    }
+    
+    /// Agregar certificación a un producto
+    pub fn add_product_certification(
+        env: Env,
+        product_id: u32,
+        cert_type: CertificationType,
+        issuer: Address,
+        metadata: String,
+        expires_at: Option<u64>
+    ) {
+        cert_api::add_certification_to_product(&env, product_id, cert_type, issuer, metadata, expires_at)
+    }
+    
+    /// Obtener certificaciones de un productor
+    pub fn get_producer_certifications(env: Env, producer: Address) -> Vec<types::Certification> {
+        cert_api::get_producer_certifications(&env, producer)
+    }
+    
+    /// Obtener certificaciones válidas de un productor
+    pub fn get_valid_certifications(env: Env, producer: Address) -> Vec<types::Certification> {
+        cert_api::get_valid_certifications(&env, producer)
+    }
+    
+    // ============ FUNCIONES DE CONSULTA AVANZADAS ============
+    
+    /// Obtener historial de ownership de un producto
+    pub fn get_product_ownership_history(env: Env, product_id: u32) -> Vec<types::OwnershipHistory> {
+        orders_api::get_product_ownership_history(&env, product_id)
+    }
+    
+    /// Obtener total de regalías ganadas por un productor
+    pub fn get_producer_total_royalties(env: Env, producer: Address) -> u64 {
+        env.storage()
+            .persistent()
+            .get(&DataKey::TotalRoyaltiesPaid(producer))
+            .unwrap_or(0)
+    }
+    
+    /// Obtener configuración actual de fees del marketplace
+    pub fn get_marketplace_config(env: Env) -> (u32, u32, u32) {
+        let marketplace_fee = env.storage().instance().get(&DataKey::MarketplaceFeePercentage).unwrap_or(250);
+        let min_royalty = env.storage().instance().get(&DataKey::MinRoyaltyPercentage).unwrap_or(250);
+        let max_royalty = env.storage().instance().get(&DataKey::MaxRoyaltyPercentage).unwrap_or(1000);
+        (marketplace_fee, min_royalty, max_royalty)
+    }
+}
+
+fn format_category_key(env: &Env, category: &ProductCategory) -> String {
+    match category {
+        ProductCategory::Artesanias => String::from_str(env, "Artesanias"),
+        ProductCategory::ProductosOrganicos => String::from_str(env, "ProductosOrganicos"),
+        ProductCategory::Textiles => String::from_str(env, "Textiles"),
+        ProductCategory::Joyeria => String::from_str(env, "Joyeria"),
+        ProductCategory::Ceramica => String::from_str(env, "Ceramica"),
+        ProductCategory::Madera => String::from_str(env, "Madera"),
+        ProductCategory::Cuero => String::from_str(env, "Cuero"),
+        ProductCategory::Alimentos => String::from_str(env, "Alimentos"),
+        ProductCategory::Cosmeticos => String::from_str(env, "Cosmeticos"),
+        ProductCategory::Hogar => String::from_str(env, "Hogar"),
+        ProductCategory::Arte => String::from_str(env, "Arte"),
+        ProductCategory::Otros => String::from_str(env, "Otros"),
+    }
+}

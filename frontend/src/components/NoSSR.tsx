@@ -1,30 +1,37 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { useClientOnly } from '../hooks/useSuppressionHydration';
 
 interface NoSSRProps {
   children: React.ReactNode;
   fallback?: React.ReactNode;
+  className?: string;
 }
 
 /**
- * Componente que evita completamente el SSR
- * Solución radical para errores de hidratación persistentes
+ * Componente optimizado que evita completamente el SSR
+ * Solución para errores de hidratación persistentes
+ * Memoizado para evitar re-renders innecesarios
  */
-export function NoSSR({ children, fallback = null }: NoSSRProps) {
+export const NoSSR = memo(function NoSSR({ 
+  children, 
+  fallback = null,
+  className 
+}: NoSSRProps) {
   const isClient = useClientOnly();
 
   if (!isClient) {
-    return <>{fallback}</>;
+    return <div className={className}>{fallback}</div>;
   }
 
-  return <>{children}</>;
-}
+  return <div className={className}>{children}</div>;
+});
 
 /**
- * Wrapper que suprime todos los warnings de hidratación
+ * Wrapper optimizado que suprime todos los warnings de hidratación
  * Para elementos que inevitablemente tendrán diferencias
+ * Memoizado para mejor performance
  */
-export function HydrationSuppressionWrapper({ 
+export const HydrationSuppressionWrapper = memo(function HydrationSuppressionWrapper({ 
   children, 
   className,
   ...props 
@@ -38,4 +45,4 @@ export function HydrationSuppressionWrapper({
       {children}
     </div>
   );
-}
+});

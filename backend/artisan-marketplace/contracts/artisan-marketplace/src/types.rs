@@ -23,6 +23,51 @@ pub enum ProductStatus {
     Active,
     Inactive,
     OutOfStock,
+    Sold,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum OrderStatus {
+    Pending,
+    Confirmed,
+    Shipped,
+    Delivered,
+    Cancelled,
+    Disputed,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum CertificationType {
+    Organic,
+    FairTrade,
+    Handmade,
+    Sustainable,
+    Indigenous,
+    Verified,
+}
+
+// Estructura para el sistema de regalías
+#[contracttype]
+#[derive(Clone, Debug)]
+pub struct RoyaltyInfo {
+    pub original_producer: Address,
+    pub royalty_percentage: u32, // Basis points (10000 = 100%)
+    pub total_resales: u32,
+    pub total_royalties_paid: u64,
+}
+
+// Estructura para certificaciones
+#[contracttype]
+#[derive(Clone, Debug)]
+pub struct Certification {
+    pub id: u32,
+    pub product_id: u32,
+    pub cert_type: CertificationType,
+    pub issuer: Address,
+    pub details: String,
+    pub issued_at: u64,
 }
 
 #[contracttype]
@@ -61,7 +106,7 @@ pub struct Product {
     pub currency: String,
     pub quantity_available: u32,
     pub unit_type: String,
-    pub certifications: Vec<String>,
+    pub certifications: Vec<Certification>,
     pub is_organic: bool,
     pub is_handmade: bool,
     pub is_fair_trade: bool,
@@ -77,4 +122,39 @@ pub struct Product {
     pub total_sales: u64,
     pub rating: u32,
     pub reviews_count: u32,
+    // Sistema de regalías
+    pub royalty_info: RoyaltyInfo,
+    pub current_owner: Address,
+    pub is_resale: bool,
+}
+
+// Estructura para órdenes con sistema de regalías
+#[contracttype]
+#[derive(Clone, Debug)]
+pub struct Order {
+    pub id: u32,
+    pub product_id: u32,
+    pub buyer: Address,
+    pub seller: Address,
+    pub quantity: u32,
+    pub total_price: u64,
+    pub royalty_amount: u64,
+    pub net_seller_amount: u64,
+    pub status: OrderStatus,
+    pub created_at: u64,
+    pub updated_at: u64,
+    pub is_resale: bool,
+}
+
+// Estructura para tracking de ownership
+#[contracttype]
+#[derive(Clone, Debug)]
+pub struct OwnershipHistory {
+    pub product_id: u32,
+    pub previous_owner: Address,
+    pub new_owner: Address,
+    pub sale_price: u64,
+    pub royalty_paid: u64,
+    pub timestamp: u64,
+    pub order_id: u32,
 }

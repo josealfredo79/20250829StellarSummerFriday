@@ -5,43 +5,54 @@
 
 set -e
 
-
+# --- Configuración ---
 CONTRACT_NAME="artisan-marketplace"
+# Cargo reemplaza guiones con guiones bajos en los nombres de los artefactos.
+ARTIFACT_NAME="${CONTRACT_NAME//-/_}"
 WORKSPACE_ROOT=$(cd $(dirname "$0")/../.. && pwd)
-CONTRACT_PATH="$WORKSPACE_ROOT/contratosEjemplo/artisan-marketplace"
-
-# Detectar nombre de archivo WASM generado (guion medio o bajo)
-WASM_PATH="$CONTRACT_PATH/target/wasm32-unknown-unknown/release/${CONTRACT_NAME}.wasm"
-if [ ! -f "$WASM_PATH" ]; then
-	ALT_WASM_PATH="$CONTRACT_PATH/target/wasm32-unknown-unknown/release/${CONTRACT_NAME//-/_}.wasm"
-	if [ -f "$ALT_WASM_PATH" ]; then
-		WASM_PATH="$ALT_WASM_PATH"
-	else
-		echo "Error: No se encontró el archivo WASM generado ($WASM_PATH ni $ALT_WASM_PATH)" >&2
-		exit 1
-	fi
-fi
-IDENTITY="artisan_deployer"
+CONTRACT_WORKSPACE_PATH="$WORKSPACE_ROOT/backend/artisan-marketplace"
+WASM_PATH="$CONTRACT_WORKSPACE_PATH/target/wasm32-unknown-unknown/release/${ARTIFACT_NAME}.wasm"
+IDENTITY="test_deployer"
 NETWORK="testnet"
-ENV_FILE="$CONTRACT_PATH/.env"
+ENV_FILE="$WORKSPACE_ROOT/frontend/.env.local"
 
-# 1. Build
-cd "$CONTRACT_PATH"
-cargo build --release --target wasm32-unknown-unknown --manifest-path "$CONTRACT_PATH/contracts/${CONTRACT_NAME}/Cargo.toml"
+# --- Pasos del Despliegue ---
+
+# 1. Compilar el contrato desde la raíz del workspace de Cargo.
+echo "Compilando el contrato '$CONTRACT_NAME'..."
+cd "$CONTRACT_WORKSPACE_PATH"
+cargo build --release --target wasm32-unknown-unknown -p "$CONTRACT_NAME"
+
+# Verificar que el archivo WASM existe antes de continuar.
+if [ ! -f "$WASM_PATH" ]; then
+    echo "Error: No se encontró el archivo WASM generado en la ruta esperada:" >&2
+    echo "$WASM_PATH" >&2
+    exit 1
+fi
+echo "Compilación exitosa. Archivo WASM encontrado en: $WASM_PATH"
+
+# Volver a la raíz del proyecto
 cd "$WORKSPACE_ROOT"
 
-# 2. Install (sube el WASM y obtiene el hash)
-WASM_HASH=$(soroban contract install --network $NETWORK --source-account $IDENTITY --wasm "$WASM_PATH")
+# 2. Instalar el contrato en la red.
+echo "Instalando el contrato en la red '$NETWORK'..."
+WASM_HASH=$(soroban contract install --network $NETWORK --source $IDENTITY --wasm "$WASM_PATH")
 echo "WASM hash: $WASM_HASH"
 
-# 3. Deploy (crea la instancia y obtiene el contract ID)
-CONTRACT_ID=$(soroban contract deploy --network $NETWORK --source-account $IDENTITY --wasm-hash $WASM_HASH)
+# 3. Desplegar una nueva instancia del contrato.
+echo "Desplegando el contrato..."
+CONTRACT_ID=$(soroban contract deploy --network $NETWORK --source $IDENTITY --wasm-hash "$WASM_HASH")
 echo "Contract ID: $CONTRACT_ID"
 
-# 4. Guardar en .env
-cat > "$ENV_FILE" <<EOF
-CONTRACT_ID=$CONTRACT_ID
-NETWORK=$NETWORK
-EOF
+# 4. Guardar el ID del contrato en el archivo .env del frontend.
+echo "Guardando Contract ID en $ENV_FILE..."
+touch "$ENV_FILE"
+# Elimina la línea antigua si existe para evitar duplicados.
+sed -i '/^NEXT_PUBLIC_ARTISAN_MARKETPLACE_CONTRACT_ID=/d' "$ENV_FILE"
+# Agrega la nueva variable de entorno.
+echo "NEXT_PUBLIC_ARTISAN_MARKETPLACE_CONTRACT_ID=$CONTRACT_ID" >> "$ENV_FILE"
 
-echo "\nListo. Contract ID guardado en $ENV_FILE"
+echo "\n¡Listo! El despliegue ha finalizado."
+echo "El Contract ID '$CONTRACT_ID' se ha guardado en '$ENV_FILE' para que el frontend pueda usarlo."
+
+

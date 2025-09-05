@@ -323,9 +323,21 @@ export class SorobanContractService {
         const decodedResult = StellarSdk.scValToNative(simulationResult.result.retval);
         console.log('✅ Registros leídos desde blockchain:', decodedResult);
         
+        // Definir el tipo esperado del registro de blockchain
+        type BlockchainRecordRaw = {
+          id?: number | string;
+          key?: number | string;
+          name?: string;
+          description?: string;
+          value?: number | string;
+          owner?: string;
+          created_at?: number | string;
+          updated_at?: number | string;
+        };
+        
         // Convertir formato de blockchain a nuestro formato
         if (Array.isArray(decodedResult)) {
-          return decodedResult.map((record: any) => ({
+          return decodedResult.map((record: BlockchainRecordRaw) => ({
             id: Number(record.id || record.key || Date.now()),
             name: record.name || 'Sin nombre',
             description: record.description || 'Sin descripción',
@@ -336,8 +348,9 @@ export class SorobanContractService {
           }));
         } else if (decodedResult) {
           // Si es un solo registro
+          const singleRecord = decodedResult as BlockchainRecordRaw;
           return [{
-            id: Number(decodedResult.id || Date.now()),
+            id: Number(singleRecord.id || Date.now()),
             name: decodedResult.name || 'Sin nombre',
             description: decodedResult.description || 'Sin descripción',
             value: Number(decodedResult.value || 0),

@@ -32,15 +32,17 @@ export const RecordList = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filter, setFilter] = useState<'all' | 'mine'>('all');
 
+  // Desarrollo: log solo en desarrollo
   useEffect(() => {
-    console.log('🎯 RecordList - Estado actual:', {
-      recordsCount: records.length,
-      records: records,
-      isLoading,
-      isConnected,
-      publicKey
-    });
-  }, [records, isLoading, isConnected, publicKey]);
+    if (process.env.NODE_ENV === 'development') {
+      console.log('🎯 RecordList - Estado actual:', {
+        recordsCount: records.length,
+        isLoading,
+        isConnected,
+        hasPublicKey: !!publicKey
+      });
+    }
+  }, [records.length, isLoading, isConnected, publicKey]);
 
   useEffect(() => {
     const initializeAndFetch = async () => {
@@ -54,10 +56,14 @@ export const RecordList = () => {
             loadRecords();
           } else {
             // La validación falló, la wallet se desconectó automáticamente
-            console.log('Sesión de wallet expirada, reconexión requerida');
+            if (process.env.NODE_ENV === 'development') {
+              console.log('Sesión de wallet expirada, reconexión requerida');
+            }
           }
         } catch (error) {
-          console.error('Error validating wallet connection:', error);
+          if (process.env.NODE_ENV === 'development') {
+            console.error('Error validating wallet connection:', error);
+          }
         }
       }
     };

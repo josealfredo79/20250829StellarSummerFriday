@@ -8,8 +8,12 @@ declare global {
       requestAccess(): Promise<void>;
       isAllowed(): Promise<boolean>;
     };
-    freighter?: any;
-    FreighterApi?: any;
+    freighter?: {
+      isConnected(): Promise<boolean>;
+      getPublicKey(): Promise<string>;
+      signTransaction(xdr: string, network?: string): Promise<string>;
+    };
+    FreighterApi?: typeof import('@stellar/freighter-api');
   }
 }
 
