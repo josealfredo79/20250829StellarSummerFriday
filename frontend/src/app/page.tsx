@@ -47,7 +47,8 @@ export default function Home() {
                 {/* Navigation */}
                 <nav className="hidden md:flex space-x-8">
                   <a href="#" className="text-white hover:text-blue-300 transition-colors">Inicio</a>
-                  <Link href="/marketplace" className="text-white hover:text-blue-300 transition-colors">Productos</Link>
+                  <Link href="/products" className="text-white hover:text-blue-300 transition-colors">Productos</Link>
+                  <Link href="/marketplace" className="text-white hover:text-blue-300 transition-colors">Marketplace</Link>
                   <Link href="/products/register" className="text-white hover:text-blue-300 transition-colors">Artesanos</Link>
                   <Link href="/about" className="text-white hover:text-blue-300 transition-colors">Cómo Funciona</Link>
                   <Link href="/artisan" className="text-blue-300 hover:text-white transition-colors">CRUD Blockchain</Link>
