@@ -1,4 +1,6 @@
 export { default as WalletConnector } from './WalletConnector';
+export { default as WalletButton } from './WalletButton';
+export { default as WalletConnectionModal } from './WalletConnectionModal';
 export { RecordForm } from './RecordForm';
 export { RecordCard } from './RecordCard';
 export { RecordList } from './RecordList';
