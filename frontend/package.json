@@ -23,6 +23,7 @@
     "react-hook-form": "^7.62.0",
     "sonner": "^2.0.7",
     "soroban-client": "^1.0.1",
+    "stellar-sdk": "^13.3.0",
     "zod": "^4.1.5",
     "zustand": "^5.0.8"
   },
@@ -32,6 +33,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "critters": "^0.0.25",
     "eslint": "^9",
     "eslint-config-next": "15.5.2",
     "tailwindcss": "^4",

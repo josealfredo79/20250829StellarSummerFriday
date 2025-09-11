@@ -77,11 +77,11 @@ export default function ProductRegistrationWizard({ onComplete, onCancel }: Prod
     return () => clearInterval(saveTimer);
   }, [data]);
 
-  const updateData = (section: keyof ProductRegistrationData, field: string, value: any) => {
+  const updateData = (section: string, field: string, value: any) => {
     setData(prev => ({
       ...prev,
       [section]: {
-        ...prev[section],
+        ...prev[section as keyof ProductRegistrationData],
         [field]: value
       }
     }));
@@ -268,11 +268,9 @@ export default function ProductRegistrationWizard({ onComplete, onCancel }: Prod
                 🚀 Publicar Producto
               </button>
             )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
-
-// Los componentes de pasos ya están importados arriba
-const ArtesanoInfoStep = ({ data, updateData }: any) => <div>Información Artesano</div>;
-const ArtesanoSpecialtyStep = ({ data, updateData }: any) => <div>Especialidad</div>;
-const ProductPhotosStep = ({ data, updateData }: any) => <div>Fotos Producto</div>;
-const ProductDetailsStep = ({ data, updateData }: any) => <div>Detalles Producto</div>;
-const ConfirmationStep = ({ data, onComplete }: any) => <div>Confirmación</div>;

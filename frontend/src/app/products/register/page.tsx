@@ -13,11 +13,16 @@ import {
   CloudArrowUpIcon
 } from '@heroicons/react/24/outline';
 import { WalletButton } from '@/components';
+import { useWalletStore } from '@/store/wallet';
+import { createProduct } from '@/services/sorobanMarketplace';
+import { signTransaction } from '@stellar/freighter-api';
 
 export default function ProductRegisterPage() {
+  const { publicKey } = useWalletStore();
   const [currentStep, setCurrentStep] = useState(1);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [transactionHash, setTransactionHash] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     artesanName: '',
     community: '',
@@ -77,17 +82,89 @@ export default function ProductRegisterPage() {
   const handleSubmit = async () => {
     if (isSubmitting) return; // Prevenir múltiples clicks
     
+    if (!publicKey) {
+      alert('Por favor conecta tu wallet primero');
+      return;
+    }
+    
     setIsSubmitting(true);
     
     try {
-      // Simular proceso de registro en blockchain
-      await new Promise(resolve => setTimeout(resolve, 3000));
+      console.log('🚀 Iniciando registro de producto en blockchain...');
+      
+      // 1) Asegurar categoría válida del enum ProductCategory del contrato
+      //    Enum válido: Artesanias, ProductosOrganicos, Textiles, Joyeria, Ceramica, Madera, Cuero,
+      //                  Alimentos, Cosmeticos, Hogar, Arte, Otros
+      const VALID_PRODUCT_CATEGORIES = new Set([
+        'Artesanias',
+        'ProductosOrganicos',
+        'Textiles',
+        'Joyeria',
+        'Ceramica',
+        'Madera',
+        'Cuero',
+        'Alimentos',
+        'Cosmeticos',
+        'Hogar',
+        'Arte',
+        'Otros',
+      ]);
+
+      // Mapear desde técnica/descripción a una categoría enum válida
+      const technique = (formData.technique || '').toLowerCase();
+      const mappedCategory = (
+        technique.includes('tej') || technique.includes('bord')
+          ? 'Textiles'
+          : technique.includes('cer')
+          ? 'Ceramica'
+          : technique.includes('mad') || technique.includes('tall')
+          ? 'Madera'
+          : technique.includes('orf') || technique.includes('joy')
+          ? 'Joyeria'
+          : technique.includes('pin') || technique.includes('esc') || technique.includes('arte')
+          ? 'Arte'
+          : 'Artesanias'
+      );
+
+      const category = VALID_PRODUCT_CATEGORIES.has(mappedCategory)
+        ? mappedCategory
+        : 'Artesanias';
+      
+  // 2) Crear producto en blockchain usando la API oficial de Soroban
+  const result = await createProduct({
+    name: formData.productName,
+    description: formData.description,
+    price: formData.price,
+    publicKey: publicKey!,
+  });
+      
+      console.log('✅ Producto creado exitosamente en blockchain:', result);
+      
+      // Guardar hash de transacción para mostrar al usuario
+      if (result.success && result.message) {
+        setTransactionHash(result.message);
+      }
       
       setShowSuccessModal(true);
       
     } catch (error) {
-      console.error('Error registering product:', error);
-      alert('Error al registrar el producto. Intenta de nuevo.');
+      console.error('💥 Error registrando producto:', error);
+      
+      let errorMessage = 'Error al registrar el producto en la blockchain.';
+      
+      if (error instanceof Error) {
+        if (error.message.includes('User declined access')) {
+          errorMessage = 'Transacción cancelada por el usuario.';
+        } else if (error.message.includes('insufficient balance')) {
+          errorMessage = 'Saldo insuficiente para la transacción.';
+        } else if (error.message.includes('simulation')) {
+          errorMessage = 'Error en la simulación de la transacción. Verifica los datos.';
+        } else {
+          errorMessage = `Error: ${error.message}`;
+        }
+      }
+      
+      alert(errorMessage);
     } finally {
       setIsSubmitting(false);
     }
@@ -602,29 +679,51 @@ export default function ProductRegisterPage() {
               <div className="space-y-2 mb-4">
                 <div className="text-4xl">🎉</div>
                 <h2 className="text-2xl font-bold text-gray-900">
-                  ¡Producto Registrado!
+                  ¡Producto Registrado en Blockchain!
                 </h2>
               </div>
               <p className="text-gray-600 mb-6">
-                Tu artesanía ha sido registrada exitosamente en la blockchain. 
+                Tu artesanía ha sido registrada exitosamente en la blockchain de Stellar. 
                 Ahora está protegida y certificada para siempre.
               </p>
             </div>
+            
+            {/* Información de la transacción */}
+            {transactionHash && (
+              <div className="bg-blue-50 rounded-xl p-4 mb-6">
+                <h3 className="font-semibold text-blue-900 mb-2">📜 Certificado Blockchain</h3>
+                <div className="text-xs text-blue-800 break-all bg-white rounded p-2 border">
+                  <div className="font-mono">{transactionHash}</div>
+                </div>
+                <a 
+                  href={`https://stellar.expert/explorer/testnet/tx/${transactionHash}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 hover:text-blue-800 text-sm underline mt-2 inline-block"
+                >
+                  Ver en Stellar Explorer ↗
+                </a>
+              </div>
+            )}
             
             <div className="bg-green-50 rounded-xl p-4 mb-6">
               <h3 className="font-semibold text-green-900 mb-3">¡Felicidades! Ahora tienes:</h3>
               <div className="space-y-2 text-sm text-green-800">
                 <div className="flex items-center">
                   <CheckCircleIcon className="w-4 h-4 mr-2 text-green-600" />
-                  Certificado blockchain único
+                  Certificado blockchain único e inmutable
                 </div>
                 <div className="flex items-center">
                   <CheckCircleIcon className="w-4 h-4 mr-2 text-green-600" />
-                  Protección contra copias
+                  Protección contra copias verificable
                 </div>
                 <div className="flex items-center">
                   <CheckCircleIcon className="w-4 h-4 mr-2 text-green-600" />
                   Acceso al marketplace global
+                </div>
+                <div className="flex items-center">
+                  <CheckCircleIcon className="w-4 h-4 mr-2 text-green-600" />
+                  Datos almacenados en Stellar Network
                 </div>
               </div>
             </div>
@@ -637,7 +736,7 @@ export default function ProductRegisterPage() {
             </button>
             
             <p className="text-xs text-gray-500 mt-4">
-              ✨ Tu arte tradicional ahora vive en la blockchain para siempre
+              ⭐ Tu arte tradicional ahora vive en la blockchain de Stellar para siempre
             </p>
           </div>
         </div>

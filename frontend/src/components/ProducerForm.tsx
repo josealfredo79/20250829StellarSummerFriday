@@ -21,16 +21,10 @@ export default function ProducerForm() {
   const publicKey = address;
   if (!publicKey) throw new Error('No se pudo obtener la clave pública de Freighter');
   const res = await registerProducer({
-  producer: publicKey,
-        name,
-        description,
-        contact,
-  publicKey,
-        signTransaction,
-      });
-  // Manejar posibles formas de respuesta (sendTransaction del RPC o similar)
-  const txHash = res?.hash || res?.transactionHash || res?.id || JSON.stringify(res);
-  setResult('¡Productor registrado! Tx: ' + txHash);
+    name,
+    publicKey,
+  });
+  setResult(res.success ? '¡Productor registrado!' : 'Error: ' + res.message);
     } catch (err: any) {
       setResult('Error: ' + (err.message || err));
     } finally {
