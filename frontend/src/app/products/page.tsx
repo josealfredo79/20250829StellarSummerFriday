@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useWalletStore } from '@/store/wallet';
+import { SorobanContractService } from '@/services/sorobanContract';
 import Link from 'next/link';
 import { 
   PlusIcon,
@@ -14,41 +16,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { WalletButton } from '@/components';
 
-// Mock data - en producción vendrá de la blockchain
-const mockProducts = [
-  {
-    id: '1',
-    name: 'Huipil Bordado Tradicional',
-    description: 'Hermoso huipil con bordados tradicionales hechos a mano',
-    price: 150,
-    artisan: 'María González',
-    artisanWallet: 'GXXXXXXX...',
-    community: 'San Juan Chamula',
-    category: 'textiles',
-    materials: 'Algodón, hilo de seda',
-    technique: 'Bordado a mano',
-    images: ['/api/placeholder/300/300'],
-    rating: 4.8,
-    reviews: 12,
-    isOwn: false
-  },
-  {
-    id: '2',
-    name: 'Vasija de Barro Negro',
-    description: 'Vasija tradicional de barro negro de Oaxaca',
-    price: 85,
-    artisan: 'Pedro Morales',
-    artisanWallet: 'GYYYYYY...',
-    community: 'San Bartolo Coyotepec',
-    category: 'ceramica',
-    materials: 'Barro negro',
-    technique: 'Torneado tradicional',
-    images: ['/api/placeholder/300/300'],
-    rating: 4.9,
-    reviews: 8,
-    isOwn: true // Este producto pertenece al usuario logueado
-  }
-];
+
 
 const categories = [
   { id: 'all', name: 'Todos', icon: '🎨' },
@@ -60,13 +28,44 @@ const categories = [
   { id: 'fibras', name: 'Fibras', icon: '🧺' }
 ];
 
-export default function ProductsPage() {
-  const [products, setProducts] = useState(mockProducts);
+
+  const { publicKey } = useWalletStore();
+  const [products, setProducts] = useState<any[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [showFilters, setShowFilters] = useState(false);
-  const [userWallet, setUserWallet] = useState('GYYYYYY...'); // Mock wallet del usuario
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      if (!publicKey) return;
+      const service = new SorobanContractService();
+      try {
+        const records = await service.readRecords(publicKey);
+        // Adaptar los datos de blockchain al formato esperado por la UI
+        const mapped = records.map((r) => ({
+          id: r.id,
+          name: r.name,
+          description: r.description,
+          price: r.value,
+          artisan: r.owner,
+          artisanWallet: r.owner,
+          community: '',
+          category: '',
+          materials: '',
+          technique: '',
+          images: ['/api/placeholder/300/300'],
+          rating: 5,
+          reviews: 0,
+          isOwn: r.owner === publicKey
+        }));
+        setProducts(mapped);
+      } catch (e) {
+        setProducts([]);
+      }
+    };
+    fetchProducts();
+  }, [publicKey]);
 
   const filteredProducts = products.filter(product => {
     const matchesCategory = selectedCategory === 'all' || product.category === selectedCategory;
@@ -82,7 +81,7 @@ export default function ProductsPage() {
   };
 
   const isOwner = (product: any) => {
-    return product.artisanWallet === userWallet;
+    return publicKey && product.artisanWallet === publicKey;
   };
 
   return (
