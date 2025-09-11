@@ -28,43 +28,53 @@ const categories = [
   { id: 'fibras', name: 'Fibras', icon: '🧺' }
 ];
 
-
+export default function ProductsPage() {
   const { publicKey } = useWalletStore();
   const [products, setProducts] = useState<any[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const loadFromChain = async () => {
+    if (!publicKey) return;
+    setLoading(true);
+    const service = new SorobanContractService();
+    try {
+      const records = await service.readRecords(publicKey);
+      console.log('🔎 [DAPP] Productos recibidos de blockchain:', records);
+      const mapped = records.map((r) => ({
+        id: r.id ?? r.created_at ?? String(Math.random()),
+        name: r.name,
+        description: r.description,
+        price: r.value,
+        artisan: r.owner,
+        artisanWallet: r.owner,
+        community: '',
+        category: '',
+        materials: '',
+        technique: '',
+        images: ['/api/placeholder/300/300'],
+        rating: 5,
+        reviews: 0,
+        isOwn: r.owner === publicKey
+      }));
+      setProducts(mapped);
+    } catch (e) {
+      console.error('❌ [DAPP] Error leyendo productos de blockchain:', e);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchProducts = async () => {
-      if (!publicKey) return;
-      const service = new SorobanContractService();
-      try {
-        const records = await service.readRecords(publicKey);
-        // Adaptar los datos de blockchain al formato esperado por la UI
-        const mapped = records.map((r) => ({
-          id: r.id,
-          name: r.name,
-          description: r.description,
-          price: r.value,
-          artisan: r.owner,
-          artisanWallet: r.owner,
-          community: '',
-          category: '',
-          materials: '',
-          technique: '',
-          images: ['/api/placeholder/300/300'],
-          rating: 5,
-          reviews: 0,
-          isOwn: r.owner === publicKey
-        }));
-        setProducts(mapped);
-      } catch (e) {
-        setProducts([]);
-      }
-    };
-    fetchProducts();
+    if (!publicKey) return;
+    loadFromChain();
+    const interval = setInterval(() => {
+      loadFromChain();
+    }, 15000); // actualizar cada 15s
+    return () => clearInterval(interval);
   }, [publicKey]);
 
   const filteredProducts = products.filter(product => {
