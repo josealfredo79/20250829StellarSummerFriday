@@ -1,3 +1,13 @@
+/// Elimina un producto del storage, solo el productor puede hacerlo
+pub fn delete_product(env: Env, producer: Address, product_id: u32) {
+    producer.require_auth();
+    let product: Product = env.storage().persistent().get(&DataKey::Product(product_id)).expect("Producto no encontrado");
+    if product.producer_id != producer {
+        panic!("No autorizado, solo el productor puede eliminar el producto");
+    }
+    env.storage().persistent().remove(&DataKey::Product(product_id));
+    log!(&env, "Producto {} eliminado por el productor {}", product_id, producer);
+}
 use soroban_sdk::{log, Env, Address, String, Vec};
 use crate::storage::DataKey;
 use crate::types::{Product, ProductCategory, ProductStatus, Producer, RoyaltyInfo};

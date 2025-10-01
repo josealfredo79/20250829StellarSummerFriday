@@ -22,6 +22,10 @@ pub struct ArtisanMarketplace;
 
 #[contractimpl]
 impl ArtisanMarketplace {
+    /// Elimina un producto del marketplace (solo productor original)
+    pub fn delete_product(env: Env, producer: Address, product_id: u32) {
+        products::delete_product(env, producer, product_id);
+    }
     // ============ INICIALIZACIÓN Y CONFIGURACIÓN ============
 
     /// Inicializa el contrato con un administrador y valores por defecto.

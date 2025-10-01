@@ -45,7 +45,7 @@ export default function ProductsPage() {
       const records = await service.readRecords(publicKey);
       console.log('🔎 [DAPP] Productos recibidos de blockchain:', records);
       const mapped = records.map((r) => ({
-        id: r.id ?? r.created_at ?? String(Math.random()),
+        id: String(r.id ?? r.created_at ?? Math.random()),
         name: r.name,
         description: r.description,
         price: r.value,
