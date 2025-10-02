@@ -497,15 +497,15 @@ export class SorobanContractService {
    */
   async deleteRecord(id: number, walletAddress: string): Promise<string> {
     try {
-      console.log(`🗑️ Eliminando registro ${id} de blockchain...`);
+      console.log(`🗑️ Eliminando producto ${id} de blockchain...`);
       
       const account = await this.horizonServer.loadAccount(walletAddress);
       const contract = new StellarSdk.Contract(CONTRACT_CONFIG.contractId);
       
       const operation = contract.call(
-        'delete_record',
-        StellarSdk.nativeToScVal(walletAddress, { type: 'address' }), // caller
-        StellarSdk.nativeToScVal(id, { type: 'u32' })
+        'delete_product',
+        StellarSdk.nativeToScVal(walletAddress, { type: 'address' }), // producer
+        StellarSdk.nativeToScVal(id, { type: 'u32' }) // product_id
       );
 
       const transaction = new StellarSdk.TransactionBuilder(account, {
